@@ -85,6 +85,26 @@ var archived_incident_markers = L.markerClusterGroup({
     }
 });
 
+async function fetchJsonWithCorsFallback(url) {
+  // 1) Try direct fetch first
+  try {
+    const res = await fetch(url, { mode: "cors", credentials: "omit" });
+    if (!res.ok) throw new Error(`Direct fetch failed: ${res.status}`);
+    return await res.json();
+  } catch (e) {
+    console.log("Direct fetch failed, trying proxy (/get):", e);
+  }
+
+  // 2) Fallback: AllOrigins /get (NOT /raw)
+  const proxy = `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`;
+  const proxyRes = await fetch(proxy, { mode: "cors", credentials: "omit" });
+  if (!proxyRes.ok) throw new Error(`Proxy fetch failed: ${proxyRes.status}`);
+
+  const wrapped = await proxyRes.json();
+  // wrapped.contents is a string containing the upstream response body
+  return JSON.parse(wrapped.contents);
+}
+
 // ============================================
 // Cluster Layer Factory Functions
 // ============================================
@@ -272,41 +292,13 @@ function buildTranMap() {
         const proxyUrl = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(transitUrl);
         
         // Try direct fetch with explicit CORS mode
-        fetch(transitUrl, {
-            mode: 'cors',
-            credentials: 'omit'
-        })
-            .then(response => {
-                if (!response.ok) {
-                    throw new Error('Network response was not ok');
-                }
-                return response.json(); 
-            })
-            .catch(error => {
-                console.log('Direct fetch failed, trying CORS proxy:', error);
-                // Fallback to CORS proxy
-                return fetch(proxyUrl, {
-                    mode: 'cors',
-                    credentials: 'omit'
-                })
-                .then(response => {
-                    if (!response.ok) {
-                        throw new Error('Proxy fetch failed');
-                    }
-                    return response.json();
-                });
-            })
-            .then(transit_json => {
-                console.log(transit_json);
-                
-                // Hide loading overlay
+        fetchJsonWithCorsFallback(transitUrl)
+              .then(transit_json => {
                 hideLoadingOverlay();
-                
                 if (!transit_json || !transit_json["entity"]) {
-                    console.error('Invalid transit data format');
-                    return;
+                  console.error("Invalid transit data format");
+                  return;
                 }
-                
                 for (let i = 0; i < transit_json["entity"].length; i++) {
                     if (!transit_json["entity"][i]["vehicle"] || !transit_json["entity"][i]["vehicle"].hasOwnProperty("trip")) {
                         continue;
@@ -330,12 +322,78 @@ function buildTranMap() {
                     transitLocations.addLayer(transit_marker);
                 }
                 map.addLayer(transit_markers);
-            })
-            .catch(error => {
-                console.error('Error fetching transit data:', error);
+              })
+              .catch(error => {
+                console.error("Error fetching transit data:", error);
                 hideLoadingOverlay();
-                alert('Failed to load transit location data. This may be due to CORS restrictions. Please contact the administrator.');
-            });
+                alert("Failed to load transit location data. This may be due to CORS restrictions. Please contact the administrator.");
+              });
+
+        
+        // fetch(transitUrl, {
+        //     mode: 'cors',
+        //     credentials: 'omit'
+        // })
+        //     .then(response => {
+        //         if (!response.ok) {
+        //             throw new Error('Network response was not ok');
+        //         }
+        //         return response.json(); 
+        //     })
+        //     .catch(error => {
+        //         console.log('Direct fetch failed, trying CORS proxy:', error);
+        //         // Fallback to CORS proxy
+        //         return fetch(proxyUrl, {
+        //             mode: 'cors',
+        //             credentials: 'omit'
+        //         })
+        //         .then(response => {
+        //             if (!response.ok) {
+        //                 throw new Error('Proxy fetch failed');
+        //             }
+        //             return response.json();
+        //         });
+        //     })
+        //     .then(transit_json => {
+        //         console.log(transit_json);
+                
+        //         // Hide loading overlay
+        //         hideLoadingOverlay();
+                
+        //         if (!transit_json || !transit_json["entity"]) {
+        //             console.error('Invalid transit data format');
+        //             return;
+        //         }
+                
+        //         for (let i = 0; i < transit_json["entity"].length; i++) {
+        //             if (!transit_json["entity"][i]["vehicle"] || !transit_json["entity"][i]["vehicle"].hasOwnProperty("trip")) {
+        //                 continue;
+        //             }
+        //             let y = transit_json["entity"][i]["vehicle"]["position"]["latitude"];
+        //             let x = transit_json["entity"][i]["vehicle"]["position"]["longitude"];
+        //             let transit_marker = new L.marker([y,x]);
+        //             let iconLink = "assets/images/bus_icon.png";
+        //             transit_marker.setIcon(L.icon({
+        //                 iconUrl: iconLink,
+        //                 iconSize: [24, 32],
+        //                 iconAnchor: [12, 32],
+        //                 popupAnchor: [0, -30]
+        //             }));
+        //             var route_id = transit_json["entity"][i]["vehicle"]["trip"]["routeId"];
+        //             var vehicle_id = transit_json["entity"][i]["id"];
+        //             var speed = transit_json["entity"][i]["vehicle"]["position"]["speed"];
+        //             transit_marker.bindPopup(" Vehicle ID: " + vehicle_id + ", Route: " + route_id + ", Speed: " + speed + "m/s");
+        
+        //             transit_markers.addLayer(transit_marker);
+        //             transitLocations.addLayer(transit_marker);
+        //         }
+        //         map.addLayer(transit_markers);
+        //     })
+        //     .catch(error => {
+        //         console.error('Error fetching transit data:', error);
+        //         hideLoadingOverlay();
+        //         alert('Failed to load transit location data. This may be due to CORS restrictions. Please contact the administrator.');
+        //     });
     }
 }
 
