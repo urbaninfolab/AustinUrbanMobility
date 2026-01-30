@@ -424,42 +424,14 @@ function buildScooterMap() {
         const scooterUrl = 'https://smartcity.tacc.utexas.edu/data/transportation/freebike.json';
         const proxyUrl = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(scooterUrl);
         
-        // Try direct fetch with explicit CORS mode
-        fetch(scooterUrl, {
-            mode: 'cors',
-            credentials: 'omit'
-        })
-            .then(response => {
-                if (!response.ok) {
-                    throw new Error('Network response was not ok');
-                }
-                return response.json(); 
-            })
-            .catch(error => {
-                console.log('Direct fetch failed, trying CORS proxy:', error);
-                // Fallback to CORS proxy
-                return fetch(proxyUrl, {
-                    mode: 'cors',
-                    credentials: 'omit'
-                })
-                .then(response => {
-                    if (!response.ok) {
-                        throw new Error('Proxy fetch failed');
-                    }
-                    return response.json();
-                });
-            })
+        
+        fetchJsonWithCorsFallback(scooterUrl)
             .then(scooter_json => {
-                console.log(scooter_json);
-                
-                // Hide loading overlay
                 hideLoadingOverlay();
-                
                 if (!scooter_json || !scooter_json["data"] || !scooter_json["data"]["bikes"]) {
-                    console.error('Invalid scooter data format');
-                    return;
+                console.error("Invalid scooter data format");
+                return;
                 }
-                
                 for (let i = 0; i < scooter_json["data"]["bikes"].length; i++) {
                     let y = scooter_json["data"]["bikes"][i]["lat"];
                     let x = scooter_json["data"]["bikes"][i]["lon"];
@@ -481,10 +453,72 @@ function buildScooterMap() {
                 map.addLayer(scooter_markers);
             })
             .catch(error => {
-                console.error('Error fetching scooter data:', error);
+                console.error("Error fetching scooter data:", error);
                 hideLoadingOverlay();
-                alert('Failed to load micromobility location data. This may be due to CORS restrictions. Please contact the administrator.');
+                alert("Failed to load micromobility location data. This may be due to CORS restrictions. Please contact the administrator.");
             });
+        
+        // Try direct fetch with explicit CORS mode
+        // fetch(scooterUrl, {
+        //     mode: 'cors',
+        //     credentials: 'omit'
+        // })
+        //     .then(response => {
+        //         if (!response.ok) {
+        //             throw new Error('Network response was not ok');
+        //         }
+        //         return response.json(); 
+        //     })
+        //     .catch(error => {
+        //         console.log('Direct fetch failed, trying CORS proxy:', error);
+        //         // Fallback to CORS proxy
+        //         return fetch(proxyUrl, {
+        //             mode: 'cors',
+        //             credentials: 'omit'
+        //         })
+        //         .then(response => {
+        //             if (!response.ok) {
+        //                 throw new Error('Proxy fetch failed');
+        //             }
+        //             return response.json();
+        //         });
+        //     })
+        //     .then(scooter_json => {
+        //         console.log(scooter_json);
+                
+        //         // Hide loading overlay
+        //         hideLoadingOverlay();
+                
+        //         if (!scooter_json || !scooter_json["data"] || !scooter_json["data"]["bikes"]) {
+        //             console.error('Invalid scooter data format');
+        //             return;
+        //         }
+                
+        //         for (let i = 0; i < scooter_json["data"]["bikes"].length; i++) {
+        //             let y = scooter_json["data"]["bikes"][i]["lat"];
+        //             let x = scooter_json["data"]["bikes"][i]["lon"];
+        //             let scooter_marker = new L.marker([y,x]);
+        //             let iconLink = "assets/images/scooter_icon.png";
+        //             scooter_marker.setIcon(L.icon({
+        //                 iconUrl: iconLink,
+        //                 iconSize: [24, 32],
+        //                 iconAnchor: [12, 32],
+        //                 popupAnchor: [0, -30]
+        //             }));
+        //             var bike_id = scooter_json["data"]["bikes"][i]["bike_id"];
+        //             var bike_type = scooter_json["data"]["bikes"][i]["vehicle_type_id"];
+        //             scooter_marker.bindPopup(" ID: " + bike_id + ", Type: " + bike_type);
+        
+        //             scooter_markers.addLayer(scooter_marker);
+        //             scooterLocations.addLayer(scooter_marker);
+        //         }
+        //         map.addLayer(scooter_markers);
+        //     })
+        //     .catch(error => {
+        //         console.error('Error fetching scooter data:', error);
+        //         hideLoadingOverlay();
+        //         alert('Failed to load micromobility location data. This may be due to CORS restrictions. Please contact the administrator.');
+        //     });
     }
 }
 
@@ -514,42 +548,15 @@ function buildLiveIncidentMap() {
         const proxyUrl = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(incidentUrl);
         
         // Try direct fetch with explicit CORS mode
-        fetch(incidentUrl, {
-            mode: 'cors',
-            credentials: 'omit'
-        })
-          .then(response => {
-            if (!response.ok) {
-                throw new Error('Network response was not ok');
-            }
-            return response.json();
-          })
-          .catch(error => {
-            console.log('Direct fetch failed, trying CORS proxy:', error);
-            // Fallback to CORS proxy
-            return fetch(proxyUrl, {
-                mode: 'cors',
-                credentials: 'omit'
-            })
-            .then(response => {
-                if (!response.ok) {
-                    throw new Error('Proxy fetch failed');
-                }
-                return response.json();
-            });
-          })
-          .then(incident_json => {
-            console.log(incident_json);
-            
-            // Hide loading overlay
-            hideLoadingOverlay();
-            
-            if (!incident_json || !Array.isArray(incident_json)) {
-                console.error('Invalid incident data format');
+
+        fetchJsonWithCorsFallback(incidentUrl)
+            .then(incident_json => {
+                hideLoadingOverlay();
+                if (!incident_json || !Array.isArray(incident_json)) {
+                console.error("Invalid incident data format");
                 return;
-            }
-            
-            for (let i = 0; i < incident_json.length; i++) {
+                }
+                for (let i = 0; i < incident_json.length; i++) {
                 let y = incident_json[i]["Latitude"];
                 let x = incident_json[i]["Longitude"];
                 let incident_marker = new L.marker([y,x]).addTo(map);
@@ -567,12 +574,72 @@ function buildLiveIncidentMap() {
                 incident_marker.bindPopup(" Issue: " + issue + ", Address: " + address + ", Time: " + pub_time + ", Status: " + status);
                 incident_markers.push(incident_marker);
             }
-          })
-          .catch(error => {
-            console.error('Error fetching incident data:', error);
-            hideLoadingOverlay();
-            alert('Failed to load active traffic incident data. This may be due to CORS restrictions. Please contact the administrator.');
-          });
+            })
+            .catch(error => {
+                console.error("Error fetching incident data:", error);
+                hideLoadingOverlay();
+                alert("Failed to load active traffic incident data. This may be due to CORS restrictions. Please contact the administrator.");
+            });
+
+        // fetch(incidentUrl, {
+        //     mode: 'cors',
+        //     credentials: 'omit'
+        // })
+        //   .then(response => {
+        //     if (!response.ok) {
+        //         throw new Error('Network response was not ok');
+        //     }
+        //     return response.json();
+        //   })
+        //   .catch(error => {
+        //     console.log('Direct fetch failed, trying CORS proxy:', error);
+        //     // Fallback to CORS proxy
+        //     return fetch(proxyUrl, {
+        //         mode: 'cors',
+        //         credentials: 'omit'
+        //     })
+        //     .then(response => {
+        //         if (!response.ok) {
+        //             throw new Error('Proxy fetch failed');
+        //         }
+        //         return response.json();
+        //     });
+        //   })
+        //   .then(incident_json => {
+        //     console.log(incident_json);
+            
+        //     // Hide loading overlay
+        //     hideLoadingOverlay();
+            
+        //     if (!incident_json || !Array.isArray(incident_json)) {
+        //         console.error('Invalid incident data format');
+        //         return;
+        //     }
+            
+        //     for (let i = 0; i < incident_json.length; i++) {
+        //         let y = incident_json[i]["Latitude"];
+        //         let x = incident_json[i]["Longitude"];
+        //         let incident_marker = new L.marker([y,x]).addTo(map);
+        //         let iconLink = "assets/images/active_incident_icon.png";
+        //         incident_marker.setIcon(L.icon({
+        //             iconUrl: iconLink,
+        //             iconSize: [22, 32],
+        //             iconAnchor: [11, 32],
+        //             popupAnchor: [0, -30]
+        //         }));
+        //         let issue = incident_json[i]["Issue Reported"];
+        //         let address = incident_json[i]["Address"];
+        //         let pub_time = incident_json[i]["time"];
+        //         let status = incident_json[i]["Status"];
+        //         incident_marker.bindPopup(" Issue: " + issue + ", Address: " + address + ", Time: " + pub_time + ", Status: " + status);
+        //         incident_markers.push(incident_marker);
+        //     }
+        //   })
+        //   .catch(error => {
+        //     console.error('Error fetching incident data:', error);
+        //     hideLoadingOverlay();
+        //     alert('Failed to load active traffic incident data. This may be due to CORS restrictions. Please contact the administrator.');
+        //   });
     } else {
         // Hide loading overlay when checkbox is unchecked
         hideLoadingOverlay();
@@ -602,43 +669,14 @@ function buildArchivedIncidentMap() {
         const archivedUrl = 'https://smartcity.tacc.utexas.edu/data/transportation/incident_archived.json';
         const proxyUrl = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(archivedUrl);
         
-        // Try direct fetch with explicit CORS mode
-        fetch(archivedUrl, {
-            mode: 'cors',
-            credentials: 'omit'
-        })
-          .then(response => {
-            if (!response.ok) {
-                throw new Error('Network response was not ok');
-            }
-            return response.json();
-          })
-          .catch(error => {
-            console.log('Direct fetch failed, trying CORS proxy:', error);
-            // Fallback to CORS proxy
-            return fetch(proxyUrl, {
-                mode: 'cors',
-                credentials: 'omit'
-            })
-            .then(response => {
-                if (!response.ok) {
-                    throw new Error('Proxy fetch failed');
-                }
-                return response.json();
-            });
-          })
-          .then(archived_incident_json => {
-            console.log(archived_incident_json);
-            
-            // Hide loading overlay
-            hideLoadingOverlay();
-            
-            if (!archived_incident_json || !Array.isArray(archived_incident_json)) {
-                console.error('Invalid archived incident data format');
+        fetchJsonWithCorsFallback(archivedUrl)
+            .then(archived_incident_json => {
+                hideLoadingOverlay();
+                if (!archived_incident_json || !Array.isArray(archived_incident_json)) {
+                console.error("Invalid archived incident data format");
                 return;
-            }
-            
-            for (let i = 0; i < archived_incident_json.length; i++) {
+                }
+                for (let i = 0; i < archived_incident_json.length; i++) {
                 let y = archived_incident_json[i]["Latitude"];
                 let x = archived_incident_json[i]["Longitude"];
                 let archived_incident_marker = new L.marker([y,x]);
@@ -659,12 +697,77 @@ function buildArchivedIncidentMap() {
                 incidentLocations.addLayer(archived_incident_marker);
             }
             map.addLayer(archived_incident_markers);
-        })
-        .catch(error => {
-            console.error('Error fetching archived incident data:', error);
-            hideLoadingOverlay();
-            alert('Failed to load archived traffic incident data. This may be due to CORS restrictions. Please contact the administrator.');
-        });
+            })
+            .catch(error => {
+                console.error("Error fetching archived incident data:", error);
+                hideLoadingOverlay();
+                alert("Failed to load archived traffic incident data. This may be due to CORS restrictions. Please contact the administrator.");
+            });
+
+
+        // Try direct fetch with explicit CORS mode
+        // fetch(archivedUrl, {
+        //     mode: 'cors',
+        //     credentials: 'omit'
+        // })
+        //   .then(response => {
+        //     if (!response.ok) {
+        //         throw new Error('Network response was not ok');
+        //     }
+        //     return response.json();
+        //   })
+        //   .catch(error => {
+        //     console.log('Direct fetch failed, trying CORS proxy:', error);
+        //     // Fallback to CORS proxy
+        //     return fetch(proxyUrl, {
+        //         mode: 'cors',
+        //         credentials: 'omit'
+        //     })
+        //     .then(response => {
+        //         if (!response.ok) {
+        //             throw new Error('Proxy fetch failed');
+        //         }
+        //         return response.json();
+        //     });
+        //   })
+        //   .then(archived_incident_json => {
+        //     console.log(archived_incident_json);
+            
+        //     // Hide loading overlay
+        //     hideLoadingOverlay();
+            
+        //     if (!archived_incident_json || !Array.isArray(archived_incident_json)) {
+        //         console.error('Invalid archived incident data format');
+        //         return;
+        //     }
+            
+        //     for (let i = 0; i < archived_incident_json.length; i++) {
+        //         let y = archived_incident_json[i]["Latitude"];
+        //         let x = archived_incident_json[i]["Longitude"];
+        //         let archived_incident_marker = new L.marker([y,x]);
+        //         let iconLink = "assets/images/archived_incident_icon.png";
+        //         archived_incident_marker.setIcon(L.icon({
+        //             iconUrl: iconLink,
+        //             iconSize: [22, 32],
+        //             iconAnchor: [11, 32],
+        //             popupAnchor: [0, -30]
+        //         }));
+        //         let issue = archived_incident_json[i]["Issue Reported"];
+        //         let address = archived_incident_json[i]["Address"];
+        //         let pub_time = archived_incident_json[i]["time"];
+        //         let status = archived_incident_json[i]["Status"];
+        //         archived_incident_marker.bindPopup(" Issue: " + issue + ", Address: " + address + ", Time: " + pub_time + ", Status: " + status);
+                
+        //         archived_incident_markers.addLayer(archived_incident_marker);
+        //         incidentLocations.addLayer(archived_incident_marker);
+        //     }
+        //     map.addLayer(archived_incident_markers);
+        // })
+        // .catch(error => {
+        //     console.error('Error fetching archived incident data:', error);
+        //     hideLoadingOverlay();
+        //     alert('Failed to load archived traffic incident data. This may be due to CORS restrictions. Please contact the administrator.');
+        // });
     }
 }
 
